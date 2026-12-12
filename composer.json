@@ -1,0 +1,26 @@
+{
+    "name": "marrkitu2/social-network-php",
+    "description": "Red social con PHP 8 sin frameworks: MVC propio, MySQL, Bootstrap 5, publicaciones con imágenes, likes, comentarios, seguidores y notificaciones.",
+    "type": "project",
+    "license": "MIT",
+    "authors": [{ "name": "Marcos López Medina" }],
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-gd": "*",
+        "ext-fileinfo": "*",
+        "ext-mbstring": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5"
+    },
+    "scripts": {
+        "serve": "php bin/console serve",
+        "seed": "php bin/console fresh",
+        "test": "phpunit",
+        "lint": "find src config database bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
