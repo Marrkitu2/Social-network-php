@@ -1,0 +1,67 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Herramientas de línea de comandos:
+ *
+ *   php bin/console migrate   crea las tablas (MySQL o SQLite según DB_DRIVER)
+ *   php bin/console seed      carga usuarios, publicaciones y fotos de ejemplo
+ *   php bin/console fresh     borra todo, migra y carga los datos de ejemplo
+ *   php bin/console serve     arranca el servidor de desarrollo en http://localhost:8000
+ */
+
+use App\Core\Database;
+use Database\Migrator;
+use Database\Seeder;
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+require dirname(__DIR__) . '/database/Migrator.php';
+require dirname(__DIR__) . '/database/Seeder.php';
+
+$config = require dirname(__DIR__) . '/config/config.php';
+$command = $argv[1] ?? 'help';
+
+$connect = static function () use ($config): Database {
+    if ($config['db']['driver'] === 'sqlite' && !is_file($config['db']['sqlite_path'])) {
+        touch($config['db']['sqlite_path']);
+    }
+    return new Database($config['db']);
+};
+
+try {
+    switch ($command) {
+        case 'migrate':
+            Migrator::migrate($connect());
+            echo "Tablas creadas.\n";
+            break;
+
+        case 'seed':
+            $db = $connect();
+            Migrator::migrate($db);
+            (new Seeder($db, $config['uploads']['path']))->run();
+            echo "Datos de ejemplo cargados. Entra con: demo / Demo1234\n";
+            break;
+
+        case 'fresh':
+            $db = $connect();
+            Migrator::dropAll($db);
+            Migrator::migrate($db);
+            (new Seeder($db, $config['uploads']['path']))->run();
+            echo "Base de datos recreada con datos de ejemplo. Entra con: demo / Demo1234\n";
+            break;
+
+        case 'serve':
+            $port = $argv[2] ?? '8000';
+            echo "Conecta en http://localhost:$port (Ctrl+C para parar)\n";
+            passthru(sprintf('%s -S 0.0.0.0:%s -t %s', PHP_BINARY, escapeshellarg($port), escapeshellarg(dirname(__DIR__) . '/public')));
+            break;
+
+        default:
+            echo "Uso: php bin/console <migrate|seed|fresh|serve [puerto]>\n";
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Error: ' . $e->getMessage() . "\n");
+    exit(1);
+}
