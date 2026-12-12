@@ -1,0 +1,10 @@
+.git
+.github
+vendor
+tests
+.env
+database/*.sqlite
+public/uploads/posts/*
+public/uploads/avatars/*
+!public/uploads/posts/.gitkeep
+!public/uploads/avatars/.gitkeep

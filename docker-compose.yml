@@ -1,0 +1,46 @@
+# Levanta la red social con MySQL:
+#   docker compose up --build
+# y abre http://localhost:8080 (usuario demo / Demo1234)
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: conecta
+      MYSQL_USER: conecta
+      MYSQL_PASSWORD: conecta
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Por TCP: durante la inicialización MySQL arranca un servidor temporal solo por socket.
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--protocol=tcp', '-uconecta', '-pconecta']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_DEBUG: 'false'
+      APP_URL: http://localhost:8080
+      DB_DRIVER: mysql
+      DB_HOST: db
+      DB_DATABASE: conecta
+      DB_USERNAME: conecta
+      DB_PASSWORD: conecta
+      SEED_DEMO_DATA: 'true'
+    ports:
+      - '8080:80'
+    volumes:
+      - uploads:/var/www/html/public/uploads
+
+volumes:
+  mysql-data:
+  uploads:

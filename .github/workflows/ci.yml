@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, mysql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: conecta_test
+          MYSQL_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --protocol=tcp -proot"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+    env:
+      DB_DRIVER: ${{ matrix.db }}
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: conecta_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, pdo_sqlite, gd, fileinfo, mbstring
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Sintaxis de todos los ficheros PHP
+        run: find src config database bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null && php -l bin/console
+      - run: vendor/bin/phpunit
+
+  docker:
+    name: Docker Compose (Apache + MySQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar los servicios
+        run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Probar la web desplegada
+        run: |
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/login > login.html && break; sleep 2; done
+          grep -q 'name="_csrf"' login.html
+          curl -fsS http://localhost:8080/ | grep -q 'Comparte lo que estás construyendo'
+          # Inicia sesión con el usuario de ejemplo y abre el inicio
+          TOKEN=$(curl -fsS -c jar -b jar http://localhost:8080/login | grep -o 'name="_csrf" value="[^"]*"' | head -1 | sed 's/.*value="//;s/"//')
+          curl -fsS -c jar -b jar -o /dev/null -w '%{http_code}\n' -X POST http://localhost:8080/login \
+            --data-urlencode "_csrf=$TOKEN" --data-urlencode identifier=demo --data-urlencode password=Demo1234
+          curl -fsS -c jar -b jar http://localhost:8080/ | grep -q 'Tu inicio'
+      - name: Logs si algo falla
+        if: failure()
+        run: docker compose logs
+      - run: docker compose down -v
+        if: always()
