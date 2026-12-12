@@ -55,7 +55,9 @@ try {
         case 'serve':
             $port = $argv[2] ?? '8000';
             echo "Conecta en http://localhost:$port (Ctrl+C para parar)\n";
-            passthru(sprintf('%s -S 0.0.0.0:%s -t %s', PHP_BINARY, escapeshellarg($port), escapeshellarg(dirname(__DIR__) . '/public')));
+            $public = dirname(__DIR__) . '/public';
+            // index.php hace de router: sirve los ficheros estáticos y pasa el resto a la app.
+            passthru(sprintf('%s -S 0.0.0.0:%s -t %s %s', PHP_BINARY, escapeshellarg($port), escapeshellarg($public), escapeshellarg("$public/index.php")));
             break;
 
         default:
