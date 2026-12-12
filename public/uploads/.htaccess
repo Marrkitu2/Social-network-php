@@ -1,0 +1,3 @@
+# Defensa extra: en la carpeta de subidas no se ejecuta PHP.
+php_flag engine off
+Options -Indexes
